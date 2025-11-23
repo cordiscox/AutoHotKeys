@@ -1,0 +1,51 @@
+GetPostgresqlMenu() {
+    postgresqlMenu := Menu()
+    serviceMenu := Menu()
+    sqlMenu := Menu()
+    maintenanceMenu := Menu()
+    backupMenu := Menu()
+
+    postgresqlMenu.Add("Install PostgreSQL (APT)", (*) => SendInput("sudo apt update && sudo apt install -y postgresql postgresql-contrib{Enter}"))
+    postgresqlMenu.Add("Config (pg_hba / postgresql.conf)", PostgresqlConfig)
+    postgresqlMenu.Add("Show server version", PostgresqlShowVersion)
+    postgresqlMenu.Add("-", (*) => "")
+
+    serviceMenu.Add("Status (systemctl status)", PostgresqlService.Bind("status"))
+    serviceMenu.Add("Start service", PostgresqlService.Bind("start"))
+    serviceMenu.Add("Stop service", PostgresqlService.Bind("stop"))
+    serviceMenu.Add("Restart service", PostgresqlService.Bind("restart"))
+    serviceMenu.Add("Reload configuration", PostgresqlService.Bind("reload"))
+    serviceMenu.Add("Enable at boot", PostgresqlService.Bind("enable"))
+    serviceMenu.Add("-", (*) => "")
+    serviceMenu.Add("View service logs", PostgresqlLogs)
+    postgresqlMenu.Add("Service (systemd)", serviceMenu)
+
+    sqlMenu.Add("Interactive psql session", PostgresqlPsqlShell)
+    sqlMenu.Add("Run query (-c)", PostgresqlRunQuery)
+    sqlMenu.Add("-", (*) => "")
+    sqlMenu.Add("List databases (\l)", PostgresqlListDatabases)
+    sqlMenu.Add("List roles (\du)", PostgresqlListRoles)
+    sqlMenu.Add("List extensions (\dx)", PostgresqlListExtensions)
+    sqlMenu.Add("-", (*) => "")
+    sqlMenu.Add("Create database", PostgresqlCreateDatabase)
+    sqlMenu.Add("Drop database", PostgresqlDropDatabase)
+    sqlMenu.Add("Create role / user", PostgresqlCreateRole)
+    sqlMenu.Add("Drop role / user", PostgresqlDropRole)
+    sqlMenu.Add("Reset role password", PostgresqlResetPassword)
+    sqlMenu.Add("Grant privileges (GRANT)", PostgresqlGrantPrivileges)
+    postgresqlMenu.Add("psql / Roles", sqlMenu)
+
+    maintenanceMenu.Add("Vacuum + Analyze", PostgresqlVacuumAnalyze)
+    maintenanceMenu.Add("Reindex database", PostgresqlReindexDatabase)
+    maintenanceMenu.Add("pg_stat_activity", PostgresqlShowActivity)
+    maintenanceMenu.Add("Connections per database", PostgresqlConnectionsByDb)
+    maintenanceMenu.Add("Terminate backend (pg_terminate)", PostgresqlTerminateBackend)
+    postgresqlMenu.Add("Maintenance", maintenanceMenu)
+
+    backupMenu.Add("pg_dump (single database)", PostgresqlPgDump)
+    backupMenu.Add("pg_dumpall (all)", PostgresqlDumpAll)
+    backupMenu.Add("pg_restore", PostgresqlPgRestore)
+    postgresqlMenu.Add("Backups / Restore", backupMenu)
+
+    return postgresqlMenu
+}

@@ -4,6 +4,21 @@
 ; Requiere AutoHotkey v2.0 o superior
 #Requires AutoHotkey v2.0
 
+#Include modules/docker_menu.ahk
+#Include modules/docker_helpers.ahk
+#Include modules/k8s_menu.ahk
+#Include modules/k8s_helpers.ahk
+#Include modules/linux_menu.ahk
+#Include modules/linux_helpers.ahk
+#Include modules/minikube_menu.ahk
+#Include modules/minikube_helpers.ahk
+#Include modules/postgresql_menu.ahk
+#Include modules/postgresql_helpers.ahk
+#Include modules/command_palette.ahk
+#Include modules/commands_palette.ahk
+#Include modules/paths_menu.ahk
+
+
 ; -------------------------------------------------------------------------------------
 ; -- CONFIG ---
 ; -------------------------------------------------------------------------------------
@@ -17,29 +32,68 @@ MyConfig := {
     default_user: "admin"
 }
 
+
+
 ; -------------------------------------------------------------------------------------
 ; -- HOTSTRINGS --
 ; -------------------------------------------------------------------------------------
+; 'cdd' → muestra menú de Paths
+:*X:cdd:: ShowPathsMenu()
+; Hotkey alternativo (Ctrl+Alt+P)
+^!p:: ShowPathsMenu()
 
 ; --- Docker ---
 :*CT:dps::docker ps -a --format "table {{.ID}}\t{{.Image}}\t{{.Command}}\t{{.RunningFor}}\t{{.Status}}\t{{.Ports}}\t{{.Names}}"
 :*C:dlogs::docker logs -f 
 :*C:dprune::docker system prune -af
 :*C:dcompose::docker-compose -f "{MyConfig.docker_compose_file}" up -d
+:*C:dstop::docker stop
+:*C:dstart::docker start
+:*C:drm::docker rm
+:*C:drmi::docker rmi
+:*C:dexec::docker exec -it
+:*C:dimg::docker images
+:*C:dnetls::docker network ls
+:*C:dnetrm::docker network rm 
+:*C:dvolls::docker volume ls
+:*C:dvolrm::docker volume rm 
+:*C:dinfo::docker info
+:*C:dstats::docker stats --no-stream
+:*C:dinspect::docker inspect
 
 ; --- Kubernetes ---
 :*C:kgetpo::kubectl get pods -o wide
+:*C:kdelpo::kubectl delete pod 
+
+:*C:kgetns::kubectl get ns
 :*C:kgetsvc::kubectl get services
 :*C:kdesc::kubectl describe pod 
 :*C:klogs::kubectl logs -f 
 
 ; --- Git ---
 :*C:gpl::git pull
+:*C:gpush::git push
 :*C:gst::git status
-:*C:gcm::git commit -m ""{Left} ; Deja el cursor dentro de las comillas
+:*C:gco::git checkout 
+:*C:gcm::git commit -m ""{Left}
+:*C:gaa::git add .
+:*C:gb::git branch
+:*C:gl::git log --oneline --graph --decorate --all
+:*C:gdif::git diff
+
+; --- Nginx ---
+:*C:ngreload::sudo systemctl reload nginx
+:*C:ngstatus::sudo systemctl status nginx
+:*C:ngstart::sudo systemctl start nginx
+:*C:ngstop::sudo systemctl stop nginx
+:*C:ngaccess::tail -f /var/log/nginx/access.log
+:*C:ngerror::tail -f /var/log/nginx/error.log
 
 ; --- Generales ---
 :*C:myip::curl ifconfig.me
+:*C:ls::ls -ltr{Enter}
+
+
 
 ; -------------------------------------------------------------------------------------
 ; -- HOTKEYS CONTEXTUALS --
@@ -48,264 +102,27 @@ MyConfig := {
 ; ahk_class PuTTY              -> PuTTY
 ; ahk_class MobaXterm          -> MobaXterm
 ; -------------------------------------------------------------------------------------
-#HotIf WinActive("ahk_exe WindowsTerminal.exe") || WinActive("ahk_class PuTTY") || WinActive("ahk_class MobaXterm" || WinActive("ahk_exe cmd.exe")
-)
+#HotIf WinActive("ahk_exe WindowsTerminal.exe") || WinActive("ahk_class PuTTY") || WinActive("ahk_class MobaXterm") || WinActive("ahk_exe cmd.exe") || WinActive("ahk_exe ubuntu.exe") || WinActive("ahk_exe Code.exe") || WinActive("ahk_exe Code-Insiders.exe")
 
-; --- MENÚ PRINCIPAL: Presiona Ctrl+Espacio para mostrar un menú de comandos ---
 ^Space::
 {
-    ; Crear el menú principal
     mainMenu := Menu()
+    dockerMenu := GetDockerMenu()
+    k8sMenu := GetK8sMenu()
+    minikubeMenu := GetMinikubeMenu()
+    linuxMenu := GetLinuxMenu()
+    postgresqlMenu := GetPostgresqlMenu()
     
-    ; =================================================================
-    ; == SUB-MENÚ  DOCKER ==
-    ; =================================================================
-    dockerMenu := Menu()
-    containerMenu := Menu()
-    imageMenu := Menu()
-    composeMenu := Menu()
 
-    ; --- Menú Principal de Docker ---
-    dockerMenu.Add("Listar Contenedores (ps -a)", (*) => SendInput("docker ps -a{Enter}"))
-    dockerMenu.Add("Ver Stats en Vivo (stats)", (*) => SendInput("docker stats{Enter}"))
-    dockerMenu.Add("-", (*) => "")  
-    
-    ; --- Sub-menú: Gestión de Contenedores ---
-    containerMenu.Add("Iniciar Contenedor", (*) => ManageContainer("start"))
-    containerMenu.Add("Detener Contenedor", (*) => ManageContainer("stop"))
-    containerMenu.Add("Reiniciar Contenedor", (*) => ManageContainer("restart"))
-    containerMenu.Add("Inspeccionar Contenedor", (*) => InspectResource("container"))
-    containerMenu.Add("Logs de Contenedor", DockerLogs)
-    containerMenu.Add("Exec en Contenedor", DockerExec)
-    containerMenu.Add("-", (*) => "") 
-    containerMenu.Add("Eliminar Contenedor...", RemoveContainer) ; Con confirmación
-    dockerMenu.Add("Gestión de Contenedores", containerMenu)
-
-    ; --- Sub-menú: Gestión de Imágenes ---
-    imageMenu.Add("Listar Imágenes", (*) => SendInput("docker images{Enter}"))
-    imageMenu.Add("Eliminar Imagen...", RemoveImage) ; Con confirmación
-    imageMenu.Add("-", (*) => "") 
-    imageMenu.Add("Eliminar Imágenes sin usar (prune)", (*) => SendInput("docker image prune -f{Enter}"))
-    dockerMenu.Add("Gestión de Imágenes", imageMenu)
-    
-    ; --- Sub-menú: Docker Compose ---
-    composeMenu.Add("Compose Up (-d)", (*) => SendInput("docker-compose up -d{Enter}"))
-    composeMenu.Add("Compose Down", (*) => SendInput("docker-compose down{Enter}"))
-    composeMenu.Add("Compose Logs", DockerComposeLogs)
-    composeMenu.Add("Compose Build", (*) => SendInput("docker-compose build{Enter}"))
-    dockerMenu.Add("Docker Compose", composeMenu)
-
-    dockerMenu.Add("-", (*) => "") 
-    dockerMenu.Add("Limpiar Sistema Completo (prune -af)", (*) => SendInput("docker system prune -af{Enter}"))
-
-    ; =================================================================
-    ; == SUB-MENÚ DE KUBERNETES (EXPANDIDO) ==
-    ; =================================================================
-    k8sMenu := Menu()
-    k8sResourceMenu := Menu()
-    k8sPodMenu := Menu()
-    k8sConfigMenu := Menu()
-    k8sClusterMenu := Menu()
-
-    ; --- Menú Principal de Kubernetes ---
-    k8sMenu.Add("Listar TODO en namespace actual (get all)", (*) => SendInput("kubectl get all{Enter}"))
-    k8sMenu.Add("-", (*) => "")
-
-    ; --- Sub-menú: Gestión de Recursos ---
-    k8sResourceMenu.Add("Listar Pods (-o wide)", (*) => SendInput("kubectl get pods -o wide{Enter}"))
-    k8sResourceMenu.Add("Listar Services", (*) => SendInput("kubectl get services{Enter}"))
-    k8sResourceMenu.Add("Listar Deployments", (*) => SendInput("kubectl get deployments{Enter}"))
-    k8sResourceMenu.Add("Listar Namespaces", (*) => SendInput("kubectl get namespaces{Enter}"))
-    k8sResourceMenu.Add("-", (*) => "")
-    k8sResourceMenu.Add("Describir un Recurso...", K8sDescribeResource)
-    k8sResourceMenu.Add("Eliminar un Recurso...", K8sDeleteResource) ; Con confirmación
-    k8sResourceMenu.Add("Aplicar un manifiesto YAML...", K8sApplyManifest)
-    k8sMenu.Add("Gestión de Recursos", k8sResourceMenu)
-
-    ; --- Sub-menú: Interacción con Pods ---
-    k8sPodMenu.Add("Logs de Pod...", K8sLogs)
-    k8sPodMenu.Add("Exec en Pod (shell)...", K8sExec)
-    k8sPodMenu.Add("Port-Forward a Pod...", K8sPortForward)
-    k8sMenu.Add("Interacción con Pods", k8sPodMenu)
-
-    ; --- Sub-menú: Gestión de Configuración ---
-    k8sConfigMenu.Add("Ver config actual (view)", (*) => SendInput("kubectl config view{Enter}"))
-    k8sConfigMenu.Add("Listar Contextos", (*) => SendInput("kubectl config get-contexts{Enter}"))
-    k8sConfigMenu.Add("Cambiar de Contexto...", K8sSwitchContext)
-    k8sConfigMenu.Add("-", (*) => "")
-    k8sConfigMenu.Add("Ver namespace actual", (*) => SendInput("kubectl config view --minify -o jsonpath='{.contexts[0].context.namespace}'{Enter}"))
-    k8sConfigMenu.Add("Cambiar de Namespace...", K8sSwitchNamespace)
-    k8sMenu.Add("Gestión de Configuración", k8sConfigMenu)
-
-    ; --- Sub-menú: Operaciones de Cluster ---
-    k8sClusterMenu.Add("Ver estado de los Nodos", (*) => SendInput("kubectl get nodes -o wide{Enter}"))
-    k8sClusterMenu.Add("Ver uso de recursos de Nodos (top node)", (*) => SendInput("kubectl top node{Enter}"))
-    k8sClusterMenu.Add("Reiniciar un Deployment...", K8sRolloutRestart)
-    k8sMenu.Add("Operaciones de Cluster", k8sClusterMenu)
-    
-    ; Añadir sub-menús al menú principal
     mainMenu.Add("Docker", dockerMenu)
     mainMenu.Add("Kubernetes", k8sMenu)
+    mainMenu.Add("MiniKube", minikubeMenu)
+    mainMenu.Add("Linux", linuxMenu)
+    mainMenu.Add("PostgreSQL", postgresqlMenu)
     mainMenu.Add("-", (*) => "")
     mainMenu.Add("Recargar Nginx", (*) => SendInput("sudo systemctl reload nginx{Enter}"))
-    
     mainMenu.Show()
-}
-
-; =================================================================
-; == FUNCIONES HELPER PARA DOCKER ==
-; =================================================================
-
-; --- Función para iniciar/detener/reiniciar un contenedor ---
-ManageContainer(action)
-{
-    result := InputBox("ID o Nombre del Contenedor:", "Docker " . action)
-    if result.Value
-        SendInput("docker " . action . " " . result.Value . "{Enter}")
-}
-
-; --- Función para hacer 'exec' en un contenedor ---
-DockerExec(*)
-{
-    result := InputBox("ID o Nombre del Contenedor:", "Docker Exec")
-    if result.Value
-        SendInput("docker exec -it " . result.Value . " /bin/bash{Enter}")
-}
-
-; --- Función para ver los logs de un contenedor ---
-DockerLogs(*)
-{
-    result := InputBox("ID o Nombre del Contenedor:", "Docker Logs")
-    if result.Value
-        SendInput("docker logs -f " . result.Value . "{Enter}")
-}
-
-; --- Función para inspeccionar un recurso (contenedor o imagen) ---
-InspectResource(resourceType)
-{
-    result := InputBox("ID o Nombre del " . resourceType . ":", "Docker Inspect")
-    if result.Value
-        SendInput("docker inspect " . result.Value . "{Enter}")
-}
-
-; --- Función para ELIMINAR un contenedor con confirmación ---
-RemoveContainer(*)
-{
-    result := InputBox("ID o Nombre del Contenedor a ELIMINAR:", "Eliminar Contenedor")
-    if result.Value {
-        response := MsgBox("¿Estás seguro que quieres eliminar permanentemente el contenedor '" . result.Value . "'?", "Confirmación Requerida", "YesNo")
-        if response = "Yes"
-            SendInput("docker rm " . result.Value . "{Enter}")
-    }
-}
-
-; --- Función para ELIMINAR una imagen con confirmación ---
-RemoveImage(*)
-{
-    result := InputBox("ID o Nombre de la Imagen a ELIMINAR:", "Eliminar Imagen")
-    if result.Value {
-        response := MsgBox("¿Estás seguro que quieres eliminar permanentemente la imagen '" . result.Value . "'?", "Confirmación Requerida", "YesNo")
-        if response = "Yes"
-            SendInput("docker rmi " . result.Value . "{Enter}")
-    }
-}
-
-; --- Función para ver los logs de un servicio de Docker Compose ---
-DockerComposeLogs(*)
-{
-    result := InputBox("Nombre del Servicio (opcional, dejar vacío para todos):", "Docker Compose Logs")
-    SendInput("docker-compose logs -f " . result.Value . "{Enter}")
-}
-
-; =================================================================
-; == FUNCIONES HELPER PARA KUBERNETES ==
-; =================================================================
-
-; --- Función para ver los logs de un Pod ---
-K8sLogs(*)
-{
-    result := InputBox("Nombre del Pod:", "Kubernetes Logs")
-    if result.Value
-        SendInput("kubectl logs -f " . result.Value . "{Enter}")
-}
-
-; --- Función para iniciar una shell en un Pod ---
-K8sExec(*)
-{
-    result := InputBox("Nombre del Pod:", "Kubernetes Exec")
-    if result.Value
-        SendInput("kubectl exec -it " . result.Value . " -- /bin/sh{Enter}")
-}
-
-; --- Función para describir un recurso (pod, service, deployment, etc.) ---
-K8sDescribeResource(*)
-{
-    resourceType := InputBox("Tipo de Recurso (pod, svc, deploy, etc.):", "Describir Recurso")
-    if !resourceType.Value
-        return
-    
-    resourceName := InputBox("Nombre del Recurso '" . resourceType.Value . "':", "Describir Recurso")
-    if resourceName.Value
-        SendInput("kubectl describe " . resourceType.Value . " " . resourceName.Value . "{Enter}")
-}
-
-; --- Función para ELIMINAR un recurso con confirmación ---
-K8sDeleteResource(*)
-{
-    resourceType := InputBox("Tipo de Recurso (pod, svc, deploy, etc.):", "Eliminar Recurso")
-    if !resourceType.Value
-        return
-    
-    resourceName := InputBox("Nombre del Recurso a ELIMINAR:", "Eliminar Recurso")
-    if resourceName.Value {
-        response := MsgBox("¿Estás seguro que quieres eliminar '" . resourceName.Value . "' (" . resourceType.Value . ")?", "Confirmación Requerida", "YesNo")
-        if response = "Yes"
-            SendInput("kubectl delete " . resourceType.Value . " " . resourceName.Value . "{Enter}")
-    }
-}
-
-; --- Función para hacer port-forward a un pod ---
-K8sPortForward(*)
-{
-    podName := InputBox("Nombre del Pod:", "Port Forward")
-    if !podName.Value
-        return
-    
-    ports := InputBox("Puertos (ej: 8080:80):", "Port Forward")
-    if ports.Value
-        SendInput("kubectl port-forward " . podName.Value . " " . ports.Value . "{Enter}")
-}
-
-; --- Función para cambiar el contexto actual ---
-K8sSwitchContext(*)
-{
-    result := InputBox("Nombre del Contexto:", "Cambiar Contexto")
-    if result.Value
-        SendInput("kubectl config use-context " . result.Value . "{Enter}")
-}
-
-; --- Función para cambiar el namespace por defecto del contexto actual ---
-K8sSwitchNamespace(*)
-{
-    result := InputBox("Nombre del Namespace:", "Cambiar Namespace")
-    if result.Value
-        SendInput("kubectl config set-context --current --namespace=" . result.Value . "{Enter}")
-}
-
-; --- Función para reiniciar un deployment ---
-K8sRolloutRestart(*)
-{
-    result := InputBox("Nombre del Deployment:", "Reiniciar Deployment")
-    if result.Value
-        SendInput("kubectl rollout restart deployment " . result.Value . "{Enter}")
-}
-
-; --- Función para aplicar un manifiesto desde un archivo ---
-K8sApplyManifest(*)
-{
-    filePath := FileSelect("*.yaml; *.yml; *.json", "Selecciona un manifiesto para aplicar")
-    if filePath
-        SendInput("kubectl apply -f " . filePath . "{Enter}")
+   
 }
 
 ; -------------------------------------------------------------------------------------
@@ -379,3 +196,8 @@ F12::SendInput("ssh mi-servidor-alias{Enter}")
         ToolTip
     }
 }
+
+
+^+p::CommandPalette.Open()
+
+InitPalette()
