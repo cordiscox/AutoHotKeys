@@ -23,14 +23,14 @@ Toolkit de productividad para terminal y administración de sistemas (Docker/K8s
 4) Ejecuta `script.ahk` con AutoHotkey v2.
 
 ## Hotkeys y hotstrings principales
-- `^Space`: abre el menú principal (Docker/K8s/Minikube/Linux/PostgreSQL + acciones rápidas).  
+- `^Space`: abre el menú principal (Docker/K8s/Minikube/Linux/Nginx/PostgreSQL + acciones rápidas).  
 - `^+p`: abre la Command Palette.  
 - `cdd` o `^!p`: menú de Paths (cd/nano rápido).  
 - Hotstrings de Docker/K8s/Git/Nginx en `script.ahk` (ej.: `dps`, `kgetpo`, `gpl`, `ngstatus`, etc.).
 - Atajos de navegación: `F3` (`cd` a proyectos), `F4` (`cd` a logs nginx), `^F4` tail de access.log.
 
 ## Menús y paleta
-- Menú principal (`^Space`): agrupa submenús por dominio con acciones comunes y prompts para IDs/paths.  
+- Menú principal (`^Space`): agrupa submenús por dominio (incluye Nginx) con acciones comunes y prompts para IDs/paths.  
 - Command Palette (`^+p`): buscador filtrable de comandos; se alimenta desde `modules/commands_palette.ahk`.  
 - Menú de Paths: rutas de sistema, apps y servicios; `Shift` abre con `nano`, sin `Shift` hace `cd`.
 

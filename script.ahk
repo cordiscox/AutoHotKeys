@@ -10,6 +10,8 @@
 #Include modules/k8s_helpers.ahk
 #Include modules/linux_menu.ahk
 #Include modules/linux_helpers.ahk
+#Include modules/nginx_menu.ahk
+#Include modules/nginx_helpers.ahk
 #Include modules/minikube_menu.ahk
 #Include modules/minikube_helpers.ahk
 #Include modules/postgresql_menu.ahk
@@ -111,6 +113,7 @@ MyConfig := {
     k8sMenu := GetK8sMenu()
     minikubeMenu := GetMinikubeMenu()
     linuxMenu := GetLinuxMenu()
+    nginxMenu := GetNginxMenu()
     postgresqlMenu := GetPostgresqlMenu()
     
 
@@ -118,6 +121,7 @@ MyConfig := {
     mainMenu.Add("Kubernetes", k8sMenu)
     mainMenu.Add("MiniKube", minikubeMenu)
     mainMenu.Add("Linux", linuxMenu)
+    mainMenu.Add("Nginx", nginxMenu)
     mainMenu.Add("PostgreSQL", postgresqlMenu)
     mainMenu.Add("-", (*) => "")
     mainMenu.Add("Recargar Nginx", (*) => SendInput("sudo systemctl reload nginx{Enter}"))

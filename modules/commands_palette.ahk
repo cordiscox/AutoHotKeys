@@ -31,6 +31,22 @@ InitPalette() {
     CommandPalette.Add("Linux: Service logs (follow)", "journalctl -fu <svc>", ViewServiceLogs)
     CommandPalette.Add("Linux: List running services", "systemctl list-units --type=service --state=running", (*) => SendInput("systemctl list-units --type=service --state=running | less{Enter}"))
 
+    ; === Nginx ===
+    CommandPalette.Add("Nginx: status (systemctl)", "systemctl status nginx", (*) => NginxService("status"))
+    CommandPalette.Add("Nginx: reload", "systemctl reload nginx", (*) => NginxService("reload"))
+    CommandPalette.Add("Nginx: restart", "systemctl restart nginx", (*) => NginxService("restart"))
+    CommandPalette.Add("Nginx: test config (nginx -t)", "nginx -t", NginxTestConfig)
+    CommandPalette.Add("Nginx: test + reload", "nginx -t && systemctl reload", NginxTestAndReload)
+    CommandPalette.Add("Nginx: tail access.log", "tail -f access.log", (*) => NginxTailLog("access"))
+    CommandPalette.Add("Nginx: tail error.log", "tail -f error.log", (*) => NginxTailLog("error"))
+    CommandPalette.Add("Nginx: edit nginx.conf", "sudo nano /etc/nginx/nginx.conf", NginxEditMainConfig)
+    CommandPalette.Add("Nginx: sites-available (ls)", "ls -l /etc/nginx/sites-available", (*) => NginxListSites("available"))
+    CommandPalette.Add("Nginx: sites-enabled (ls)", "ls -l /etc/nginx/sites-enabled", (*) => NginxListSites("enabled"))
+    CommandPalette.Add("Nginx: habilitar site...", "ln -sfn /etc/nginx/sites-available/<site>", (*) => NginxEnableSite())
+    CommandPalette.Add("Nginx: deshabilitar site...", "rm /etc/nginx/sites-enabled/<site>", (*) => NginxDisableSite())
+    CommandPalette.Add("Nginx: crear server block...", "Plantilla server block básica", NginxCreateServerBlock)
+    CommandPalette.Add("Nginx: cd logs dir", "cd /var/log/nginx", NginxGoToLogsDir)
+
     ; === Paths ===
     CommandPalette.Add("Paths: Open Paths Menu", "Show paths quick menu (cd/nano)", ShowPathsMenu)
 
