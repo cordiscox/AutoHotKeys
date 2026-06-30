@@ -14,6 +14,7 @@ GetDockerMenu() {
     containerMenu.Add("Inspeccionar Contenedor", (*) => InspectResource("container"))
     containerMenu.Add("Logs de Contenedor", DockerLogs)
     containerMenu.Add("Exec en Contenedor", DockerExec)
+    containerMenu.Add("Consulta Postgres (psql)...", DockerPostgresQuery)
     containerMenu.Add("-", (*) => "")
     containerMenu.Add("Eliminar Contenedor...", RemoveContainer)
 
@@ -25,10 +26,10 @@ GetDockerMenu() {
     imageMenu.Add("Eliminar Imágenes sin usar (prune)", (*) => SendInput("docker image prune -f{Enter}"))
     dockerMenu.Add("Gestión de Imágenes", imageMenu)
 
-    composeMenu.Add("Compose Up (-d)", (*) => SendInput("docker-compose up -d{Enter}"))
-    composeMenu.Add("Compose Down", (*) => SendInput("docker-compose down{Enter}"))
+    composeMenu.Add("Compose Up (-d)...", DockerComposeUp)
+    composeMenu.Add("Compose Down", (*) => SendInput("docker compose down{Enter}"))
     composeMenu.Add("Compose Logs", DockerComposeLogs)
-    composeMenu.Add("Compose Build", (*) => SendInput("docker-compose build{Enter}"))
+    composeMenu.Add("Compose Build", (*) => SendInput("docker compose build{Enter}"))
     dockerMenu.Add("Docker Compose", composeMenu)
 
     dockerMenu.Add("-", (*) => "")

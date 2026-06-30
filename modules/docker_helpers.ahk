@@ -42,5 +42,37 @@ RemoveImage(*) {
 
 DockerComposeLogs(*) {
     result := InputBox("Nombre del Servicio (opcional):", "Docker Compose Logs")
-    SendInput("docker-compose logs -f " . result.Value . "{Enter}")
+    SendInput("docker compose logs -f " . result.Value . "{Enter}")
+}
+
+DockerComposeUp(*) {
+    result := InputBox("Nombre del archivo Compose (por defecto: docker-compose.yml):", "Docker Compose Up",, "docker-compose.yml")
+    if result.Result = "Cancel"
+        return
+    filename := (result.Value = "") ? "docker-compose.yml" : result.Value
+    SendInput("docker compose -f " . filename . " up -d{Enter}")
+}
+
+DockerPostgresQuery(*) {
+    container := InputBox("Contenedor Postgres (por defecto: postgres):", "Docker Postgres Query",, "postgres")
+    if container.Result = "Cancel"
+        return
+    containerName := (container.Value = "") ? "postgres" : container.Value
+
+    dbUser := InputBox("Usuario DB (por defecto: postgres):", "Docker Postgres Query",, "postgres")
+    if dbUser.Result = "Cancel"
+        return
+    dbUserName := (dbUser.Value = "") ? "postgres" : dbUser.Value
+
+    dbName := InputBox("Nombre DB (por defecto: postgres):", "Docker Postgres Query",, "postgres")
+    if dbName.Result = "Cancel"
+        return
+    dbNameValue := (dbName.Value = "") ? "postgres" : dbName.Value
+
+    query := InputBox("Consulta/Comando SQL (por defecto: \dt):", "Docker Postgres Query",, "\dt")
+    if query.Result = "Cancel"
+        return
+    queryValue := (query.Value = "") ? "\dt" : query.Value
+
+    SendInput("docker exec -it " . containerName . " psql -U " . dbUserName . " " . dbNameValue . " -c `"" . queryValue . "`"{Enter}")
 }
